@@ -1,0 +1,66 @@
+# ============================================================
+# configs/default.yaml
+# Master configuration for the diffusion model project.
+# Override any key from the command line:
+#   python train.py --config configs/default.yaml training.lr=2e-4
+# ============================================================
+
+project:
+  name: "score_diffusion"
+  seed: 42
+  device: "cuda"           # "cuda" | "cpu" | "mps"
+
+# ── Data ──────────────────────────────────────────────────
+data:
+  dataset: "cifar10"       # "cifar10" | "toy_moons" | "toy_swissroll"
+  image_size: 32
+  channels: 3
+  num_workers: 4
+  batch_size: 128
+
+# ── SDE / Noise schedule ──────────────────────────────────
+sde:
+  type: "VP"               # "VP" (variance-preserving) | "VE" (variance-exploding)
+  schedule: "cosine"       # "cosine" | "linear"
+  # Linear schedule parameters
+  beta_min: 0.1
+  beta_max: 20.0
+  # Cosine schedule parameters
+  cosine_s: 0.008          # offset to prevent beta_t too small near t=0
+  T: 1000                  # number of discrete timesteps
+
+# ── Model (U-Net) ─────────────────────────────────────────
+model:
+  base_channels: 128       # channel multiplier base
+  channel_mults: [1, 2, 2, 2]
+  num_res_blocks: 2
+  attention_resolutions: [16, 8]   # apply attention at these spatial sizes
+  dropout: 0.1
+  use_ema: true
+  ema_decay: 0.9999
+
+# ── Training ──────────────────────────────────────────────
+training:
+  epochs: 500
+  lr: 2.0e-4
+  lr_warmup_steps: 5000
+  grad_clip: 1.0
+  log_every: 100           # steps
+  sample_every: 2000       # steps
+  save_every: 10           # epochs
+  checkpoint_dir: "phase5_training/checkpoints"
+  sample_dir: "phase5_training/samples"
+
+# ── Sampling ──────────────────────────────────────────────
+sampling:
+  method: "ddpm"           # "ddpm" | "ddim" | "ode"
+  num_steps: 1000          # for ddpm/ddim
+  ddim_eta: 0.0            # 0 = deterministic, 1 = stochastic (DDPM)
+  batch_size: 64
+
+# ── Evaluation ────────────────────────────────────────────
+evaluation:
+  fid_samples: 10000
+  fid_batch_size: 256
+  nll_samples: 1000        # for likelihood computation (Phase 7)
+  hutchinson_samples: 5    # trace estimator samples per data point
